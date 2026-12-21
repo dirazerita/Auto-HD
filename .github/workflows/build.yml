@@ -17,6 +17,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: node node_modules/electron/install.js
       - name: Tes mesin proses video (ffmpeg bawaan)
         run: npm test
       - name: Uji tampilan aplikasi (Electron di layar virtual)
@@ -26,13 +27,17 @@ jobs:
           mkdir -p smoke
           AUTOHD_SMOKE="$PWD/smoke" \
           AUTOHD_SMOKE_FILES="$T/portrait_480x854.mp4:$T/landscape_640x360.mp4" \
-          xvfb-run -a -s "-screen 0 1400x900x24" npx electron . --no-sandbox
-          cat smoke/smoke-result.json
+          code=0
+          xvfb-run -a -s "-screen 0 1400x900x24" npx electron . --no-sandbox --disable-gpu || code=$?
+          cat smoke/smoke-result.json || echo "smoke-result.json tidak ada"
+          exit $code
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: tampilan-aplikasi
-          path: smoke/*.png
+          path: |
+            smoke/*.png
+            smoke/*.json
           if-no-files-found: ignore
 
   build-windows:
@@ -75,5 +80,7 @@ jobs:
         if: always()
         with:
           name: tampilan-aplikasi-windows
-          path: smoke/*.png
+          path: |
+            smoke/*.png
+            smoke/*.json
           if-no-files-found: ignore

@@ -35,7 +35,9 @@ async function main() {
   const out = path.join(work, 'x');
   fs.mkdirSync(out);
   if (process.platform === 'win32') {
-    execFileSync('powershell', ['-NoProfile', '-Command', `Expand-Archive -LiteralPath '${zip}' -DestinationPath '${out}' -Force`], { stdio: 'inherit' });
+    // tar.exe bawaan Windows 10+ (bsdtar) bisa membuka zip.
+    const tar = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe');
+    execFileSync(tar, ['-xf', zip, '-C', out], { stdio: 'inherit' });
   } else {
     execFileSync('unzip', ['-q', zip, '-d', out], { stdio: 'inherit' });
   }

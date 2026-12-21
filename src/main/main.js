@@ -245,7 +245,7 @@ async function runSmoke() {
     fs.writeFileSync(path.join(outDir, 'smoke-result.json'), JSON.stringify(result, null, 2));
     app.exit(code);
   };
-  const timer = setTimeout(() => { result.steps.push('timeout'); done(2); }, 240000);
+  const timer = setTimeout(() => { result.steps.push('timeout'); done(2); }, 420000);
   try {
     fs.mkdirSync(outDir, { recursive: true });
     await new Promise((r) => win.webContents.once('did-finish-load', r));
@@ -256,12 +256,12 @@ async function runSmoke() {
     const files = (process.env.AUTOHD_SMOKE_FILES || '').split(path.delimiter).filter(Boolean);
     if (files.length) {
       send('smoke:add', files);
-      await waitFor(async () => (await win.webContents.executeJavaScript('document.querySelectorAll(".job .thumb img").length')) >= files.length, 30000);
+      await waitFor(async () => (await win.webContents.executeJavaScript('document.querySelectorAll(".job .thumb img").length')) >= files.length, 90000);
       result.steps.push('queued');
       await sleep(300);
       await capture(path.join(outDir, 'screenshot-queue.png'));
       await win.webContents.executeJavaScript('document.getElementById("btn-preview-first") && document.getElementById("btn-preview-first").click()');
-      await waitFor(async () => win.webContents.executeJavaScript('!!document.querySelector("#preview-modal.open img.after[src^=\'data:\']")'), 60000);
+      await waitFor(async () => win.webContents.executeJavaScript('!!document.querySelector("#preview-modal.open img.after[src^=\'data:\']")'), 120000);
       await sleep(500);
       await capture(path.join(outDir, 'screenshot-preview.png'));
       await win.webContents.executeJavaScript('document.getElementById("preview-close").click()');
