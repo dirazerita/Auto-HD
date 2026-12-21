@@ -6,6 +6,11 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Isi tag (mis. v1.0.0) untuk sekalian membuat Release GitHub'
+        required: false
+        default: ''
 
 jobs:
   test-linux:
@@ -91,7 +96,7 @@ jobs:
   release:
     name: Release GitHub
     needs: [test-linux, build-windows]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && startsWith(inputs.release_tag, 'v'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -104,7 +109,7 @@ jobs:
       - name: Buat Release dan lampirkan installer
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           ls -la release-files
           NOTES="docs/release-notes/${TAG}.md"
@@ -113,4 +118,4 @@ jobs:
             --repo "${{ github.repository }}" \
             --title "Auto HD ${TAG}" \
             --notes-file "$NOTES" \
-            --verify-tag
+            --target "$GITHUB_SHA"
