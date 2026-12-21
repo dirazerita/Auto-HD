@@ -25,10 +25,11 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb > /dev/null
           T="$PWD/test/.tmp"
           mkdir -p smoke
-          AUTOHD_SMOKE="$PWD/smoke" \
-          AUTOHD_SMOKE_FILES="$T/portrait_480x854.mp4:$T/landscape_640x360.mp4" \
+          export AUTOHD_SMOKE="$PWD/smoke"
+          export AUTOHD_SMOKE_FILES="$T/portrait_480x854.mp4:$T/landscape_640x360.mp4"
           code=0
-          xvfb-run -a -s "-screen 0 1400x900x24" npx electron . --no-sandbox --disable-gpu || code=$?
+          timeout 480 xvfb-run -a -s "-screen 0 1400x900x24" node_modules/.bin/electron . --no-sandbox > smoke/electron.log 2>&1 || code=$?
+          grep -v -i dbus smoke/electron.log | tail -60 || true
           cat smoke/smoke-result.json || echo "smoke-result.json tidak ada"
           exit $code
       - uses: actions/upload-artifact@v4
@@ -38,6 +39,7 @@ jobs:
           path: |
             smoke/*.png
             smoke/*.json
+            smoke/*.log
           if-no-files-found: ignore
 
   build-windows:

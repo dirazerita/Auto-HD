@@ -252,12 +252,16 @@ async function runSmoke() {
     await sleep(800);
     const bodyText = await win.webContents.executeJavaScript('document.body.innerText');
     result.brandVisible = bodyText.includes(BRAND);
+    result.aiAvailable = !!(aiExePath() && fs.existsSync(aiExePath()));
+    result.aiPath = aiExePath();
     result.steps.push('loaded');
+    console.log('[smoke] loaded, brand:', result.brandVisible, 'ai:', result.aiAvailable);
     const files = (process.env.AUTOHD_SMOKE_FILES || '').split(path.delimiter).filter(Boolean);
     if (files.length) {
       send('smoke:add', files);
       await waitFor(async () => (await win.webContents.executeJavaScript('document.querySelectorAll(".job .thumb img").length')) >= files.length, 90000);
       result.steps.push('queued');
+      console.log('[smoke] queued');
       await sleep(300);
       await capture(path.join(outDir, 'screenshot-queue.png'));
       await win.webContents.executeJavaScript('document.getElementById("btn-preview-first") && document.getElementById("btn-preview-first").click()');
@@ -266,6 +270,7 @@ async function runSmoke() {
       await capture(path.join(outDir, 'screenshot-preview.png'));
       await win.webContents.executeJavaScript('document.getElementById("preview-close").click()');
       result.steps.push('preview');
+      console.log('[smoke] preview');
       await win.webContents.executeJavaScript('document.getElementById("btn-start").click()');
       await waitFor(async () => (await win.webContents.executeJavaScript('document.querySelectorAll(".job.status-done").length')) >= files.length, 200000);
       result.steps.push('processed');
