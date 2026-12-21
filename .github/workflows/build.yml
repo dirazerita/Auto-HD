@@ -3,6 +3,7 @@ name: Build Auto HD
 on:
   push:
     branches: ['**']
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -86,3 +87,30 @@ jobs:
             smoke/*.png
             smoke/*.json
           if-no-files-found: ignore
+
+  release:
+    name: Release GitHub
+    needs: [test-linux, build-windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: AutoHD-Windows
+          path: release-files
+      - name: Buat Release dan lampirkan installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -la release-files
+          NOTES="docs/release-notes/${TAG}.md"
+          test -f "$NOTES"
+          gh release create "$TAG" release-files/*.exe \
+            --repo "${{ github.repository }}" \
+            --title "Auto HD ${TAG}" \
+            --notes-file "$NOTES" \
+            --verify-tag
