@@ -1,0 +1,6 @@
+node_modules/
+dist/
+resources/ai/
+test/.tmp/
+*.log
+.DS_Store

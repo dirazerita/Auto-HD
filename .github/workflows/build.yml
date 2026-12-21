@@ -1,0 +1,79 @@
+name: Build Auto HD
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test-linux:
+    name: Tes proses video + tampilan (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tes mesin proses video (ffmpeg bawaan)
+        run: npm test
+      - name: Uji tampilan aplikasi (Electron di layar virtual)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb > /dev/null
+          T="$PWD/test/.tmp"
+          mkdir -p smoke
+          AUTOHD_SMOKE="$PWD/smoke" \
+          AUTOHD_SMOKE_FILES="$T/portrait_480x854.mp4:$T/landscape_640x360.mp4" \
+          xvfb-run -a -s "-screen 0 1400x900x24" npx electron . --no-sandbox
+          cat smoke/smoke-result.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tampilan-aplikasi
+          path: smoke/*.png
+          if-no-files-found: ignore
+
+  build-windows:
+    name: Installer Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tes mesin proses video di Windows (ffmpeg Windows)
+        run: npm test
+      - name: Ambil mesin AI Real-ESRGAN (dicek SHA-256)
+        run: node scripts/fetch-ai.js win32
+      - name: Build installer dan versi portable
+        run: npx electron-builder --win --x64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Uji aplikasi hasil build (buka, proses 1 video, screenshot)
+        shell: pwsh
+        run: |
+          $smoke = Join-Path $PWD 'smoke'
+          New-Item -ItemType Directory -Force $smoke | Out-Null
+          $env:AUTOHD_SMOKE = $smoke
+          $env:AUTOHD_SMOKE_FILES = (Join-Path $PWD 'test\.tmp\portrait_480x854.mp4')
+          $exe = Get-ChildItem 'dist\win-unpacked' -Filter '*.exe' | Where-Object { $_.Name -like 'Auto HD*' } | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -PassThru -Wait
+          Get-Content (Join-Path $smoke 'smoke-result.json')
+          if ($p.ExitCode -ne 0) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoHD-Windows
+          path: |
+            dist/AutoHD-Setup-*.exe
+            dist/AutoHD-Portable-*.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tampilan-aplikasi-windows
+          path: smoke/*.png
+          if-no-files-found: ignore

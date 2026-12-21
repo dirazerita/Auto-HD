@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <title>Auto HD</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="logo">
+      <img src="assets/icon.png" alt="" />
+      <div>
+        <div class="logo-name">Auto HD</div>
+        <div class="logo-tag">Video buram jadi HD, siap upload TikTok</div>
+      </div>
+    </div>
+    <div class="top-stats" id="top-stats">Belum ada video</div>
+  </header>
+
+  <main class="layout">
+    <section class="queue-col">
+      <div class="dropzone" id="dropzone">
+        <div class="dz-icon">⬆</div>
+        <div class="dz-title">Seret video ke sini</div>
+        <div class="dz-sub">Bisa banyak sekaligus, atau seret satu folder. MP4, MOV, MKV, AVI, WEBM, 3GP.</div>
+        <div class="dz-actions">
+          <button class="btn" id="btn-add-files">Tambah video</button>
+          <button class="btn ghost" id="btn-add-folder">Tambah folder</button>
+        </div>
+      </div>
+
+      <div class="queue-head">
+        <div class="queue-title">Antrean <span id="queue-count">0</span></div>
+        <div class="queue-tools">
+          <button class="btn small ghost" id="btn-preview-first" disabled>Pratinjau</button>
+          <button class="btn small ghost" id="btn-clear-done" disabled>Bersihkan yang selesai</button>
+          <button class="btn small ghost" id="btn-clear-all" disabled>Kosongkan</button>
+        </div>
+      </div>
+      <ul class="queue" id="queue"></ul>
+
+      <div class="actionbar">
+        <div class="outdir">
+          <div class="label">Simpan hasil ke</div>
+          <div class="outdir-row">
+            <span id="outdir-text" class="outdir-text">Folder "Auto-HD" di samping video asli</span>
+            <button class="btn small ghost" id="btn-outdir">Ganti</button>
+            <button class="btn small ghost hidden" id="btn-outdir-reset">Default</button>
+          </div>
+        </div>
+        <div class="overall">
+          <div class="overall-text" id="overall-text">Siap</div>
+          <div class="bar"><div class="bar-fill" id="overall-bar"></div></div>
+        </div>
+        <button class="btn danger hidden" id="btn-stop">Hentikan</button>
+        <button class="btn primary big" id="btn-start" disabled>Jadikan HD</button>
+      </div>
+    </section>
+
+    <aside class="settings-col" id="settings">
+      <div class="panel">
+        <div class="panel-title">Pilihan cepat</div>
+        <div class="presets">
+          <button class="preset" data-preset="standar"><b>TikTok Standar</b><span>Jernih dan cepat. Cocok untuk kebanyakan video.</span></button>
+          <button class="preset" data-preset="maksimal"><b>Jernih Maksimal</b><span>Pakai AI. Paling bagus, paling lama.</span></button>
+          <button class="preset" data-preset="kilat"><b>Kilat</b><span>Sekadar naik ke HD, proses paling cepat.</span></button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Ukuran dan bingkai</div>
+        <div class="field">
+          <label>Format</label>
+          <div class="seg" data-key="format">
+            <button data-v="tiktok">9:16 TikTok</button><button data-v="keep">Rasio asli</button><button data-v="landscape">16:9</button><button data-v="square">1:1</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Resolusi</label>
+          <div class="seg" data-key="resolution">
+            <button data-v="1080">1080p HD</button><button data-v="1440">2K</button><button data-v="2160">4K</button>
+          </div>
+          <div class="hint">TikTok menyarankan 1080p. 2K/4K membuat file jauh lebih besar.</div>
+        </div>
+        <div class="field" id="field-fit">
+          <label>Kalau rasio video berbeda</label>
+          <div class="seg" data-key="fit">
+            <button data-v="blur">Latar blur</button><button data-v="crop">Potong penuh</button><button data-v="pad">Garis hitam</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Mesin pembesar</div>
+        <div class="engines" data-key="upscaler">
+          <button class="engine" data-v="fast"><b>Cepat</b><span>Diperbesar halus (Lanczos) lalu dipertajam. Jalan di semua komputer.</span></button>
+          <button class="engine" data-v="ai-fast"><b>AI Cepat</b><span>AI menambah detail (Real-ESRGAN video). Butuh GPU dengan Vulkan.</span></button>
+          <button class="engine" data-v="ai-best"><b>AI Terbaik</b><span>AI paling detail (Real-ESRGAN x4plus). Sangat lama, butuh GPU.</span></button>
+        </div>
+        <div class="hint warn hidden" id="ai-missing">Mesin AI tidak ada di versi ini, jadi hanya mode Cepat yang bisa dipakai.</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Penjernih</div>
+        <div class="field">
+          <label>Kurangi bintik/noise</label>
+          <div class="seg" data-key="denoise"><button data-v="off">Mati</button><button data-v="light">Ringan</button><button data-v="medium">Sedang</button><button data-v="strong">Kuat</button></div>
+        </div>
+        <div class="field">
+          <label>Ketajaman</label>
+          <div class="seg" data-key="sharpen"><button data-v="off">Mati</button><button data-v="light">Ringan</button><button data-v="medium">Sedang</button><button data-v="strong">Kuat</button></div>
+        </div>
+        <div class="field">
+          <label>Warna</label>
+          <div class="seg" data-key="color"><button data-v="off">Asli</button><button data-v="natural">Natural</button><button data-v="vivid">Cerah</button></div>
+        </div>
+        <label class="toggle"><input type="checkbox" data-key="deblock" /><span><b>Hilangkan kotak-kotak kompresi</b><i>Untuk video yang pecah karena sering dikirim ulang lewat chat.</i></span></label>
+        <label class="toggle"><input type="checkbox" data-key="deband" /><span><b>Haluskan gradasi</b><i>Mengurangi belang di langit, dinding, dan latar polos.</i></span></label>
+        <label class="toggle"><input type="checkbox" data-key="stabilize" /><span><b>Stabilkan goyang ringan</b><i>Untuk rekaman tangan yang sedikit goyang.</i></span></label>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Gerak dan suara</div>
+        <div class="field">
+          <label>Frame rate</label>
+          <div class="seg" data-key="fps"><button data-v="keep">Asli</button><button data-v="30">30</button><button data-v="60">60</button><button data-v="60smooth">60 halus</button></div>
+          <div class="hint">"60 halus" membuat frame baru agar gerakan lebih mulus. Prosesnya lambat.</div>
+        </div>
+        <div class="field">
+          <label>Suara</label>
+          <div class="seg" data-key="audio"><button data-v="keep">Asli</button><button data-v="normalize">Ratakan volume</button></div>
+          <div class="hint">Ratakan volume menyamakan kerasnya suara ke standar media sosial (−14 LUFS).</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">File hasil</div>
+        <div class="field">
+          <label>Kualitas</label>
+          <div class="seg" data-key="quality"><button data-v="high">Tinggi</button><button data-v="balanced">Seimbang</button><button data-v="small">Hemat ukuran</button></div>
+          <div class="hint">Hasil: MP4 H.264 + AAC, sesuai rekomendasi upload TikTok.</div>
+        </div>
+        <div class="field">
+          <label>Proses bersamaan</label>
+          <div class="seg" data-key="concurrency"><button data-v="1">1 video</button><button data-v="2">2 video</button><button data-v="3">3 video</button></div>
+          <div class="hint">Mode AI selalu satu per satu.</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="brandbar">
+    <span id="brand-text">Dibuat Oleh : Harindra Darmawan. Powered By <a href="#" id="brand-link">Vibetool.Id</a></span>
+    <span class="ver" id="app-version"></span>
+  </footer>
+
+  <div class="modal" id="preview-modal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">Pratinjau sebelum dan sesudah</div>
+          <div class="modal-sub" id="preview-sub"></div>
+        </div>
+        <button class="btn small ghost" id="preview-close">Tutup</button>
+      </div>
+      <div class="compare" id="compare">
+        <img class="before" alt="Sebelum" />
+        <div class="after-wrap" id="after-wrap"><img class="after" alt="Sesudah" /></div>
+        <div class="divider" id="divider"><span>⇆</span></div>
+        <div class="tag left">Sebelum</div>
+        <div class="tag right">Sesudah</div>
+        <div class="loading" id="preview-loading">Membuat pratinjau...</div>
+      </div>
+      <div class="modal-foot">
+        <label class="time-label">Posisi <input type="range" id="preview-time" min="0" max="100" value="40" /></label>
+        <button class="btn small" id="preview-refresh">Perbarui pratinjau</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
