@@ -292,9 +292,20 @@ async function runSmoke() {
   }
 }
 
+// Di layar virtual CI, capturePage kadang gagal sesaat (UnknownVizError). Screenshot hanya
+// pelengkap uji, jadi dicoba ulang lalu dilewati tanpa menggagalkan uji.
 async function capture(file) {
-  const img = await win.webContents.capturePage();
-  fs.writeFileSync(file, img.toPNG());
+  for (let i = 0; i < 4; i++) {
+    try {
+      const img = await win.webContents.capturePage();
+      fs.writeFileSync(file, img.toPNG());
+      return;
+    } catch (e) {
+      console.log('[smoke] screenshot gagal, coba lagi:', e.message);
+      await sleep(1000);
+    }
+  }
+  console.log('[smoke] screenshot dilewati:', path.basename(file));
 }
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 async function waitFor(fn, ms) {
