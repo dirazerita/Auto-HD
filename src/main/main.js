@@ -92,13 +92,14 @@ async function runJob(job) {
       signal: job.controller.signal,
       onProgress: (p) => {
         job.percent = p.percent;
-        send('job:update', { id: job.id, status: 'running', percent: p.percent, text: p.text });
+        if (p.notice) job.notice = p.notice;
+        send('job:update', { id: job.id, status: 'running', percent: p.percent, text: p.text, eta: p.eta, notice: job.notice });
         updateTaskbar();
       },
     });
     job.status = 'done';
     batchStats.done++;
-    send('job:update', { id: job.id, status: 'done', percent: 100, output: res.output, outInfo: res.outInfo, check: res.check, seconds: res.seconds });
+    send('job:update', { id: job.id, status: 'done', percent: 100, output: res.output, outInfo: res.outInfo, check: res.check, seconds: res.seconds, engineUsed: res.engineUsed, fallbackReason: res.fallbackReason, gpu: res.gpu });
   } catch (e) {
     if (e && e.cancelled) {
       job.status = 'cancelled';
@@ -164,6 +165,8 @@ ipcMain.handle('app:info', async () => {
     defaults: DEFAULTS,
   };
 });
+
+ipcMain.handle('ai:check', () => require('../core/ai').checkEngine());
 
 ipcMain.handle('settings:get', () => loadSettings());
 ipcMain.handle('settings:set', (_e, s) => saveSettings(s));

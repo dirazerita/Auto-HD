@@ -14,10 +14,12 @@ Aplikasi desktop (Electron) untuk mengubah **banyak video resolusi rendah menjad
   - *Cepat*: Lanczos + pertajam CAS. Jalan di semua komputer, cepat.
   - *AI Cepat*: Real-ESRGAN `realesr-animevideov3` (2x/3x/4x).
   - *AI Terbaik*: Real-ESRGAN `realesrgan-x4plus`. Paling detail, paling lama.
-  - Mode AI butuh GPU yang mendukung Vulkan (NVIDIA, AMD, atau Intel dengan driver terbaru).
+  - Mode AI butuh GPU yang mendukung Vulkan (NVIDIA, AMD, atau Intel dengan driver terbaru). Di GPU bawaan laptop (misal Intel UHD) AI bisa sangat lambat.
+  - Sebelum mulai, aplikasi mengecek GPU dan mengukur kecepatan AI pada 1 frame. Kalau perkiraannya lebih dari 15 menit per video (atau 20x durasi untuk video panjang), AI macet, atau tidak ada GPU, video otomatis dikerjakan dengan mode Cepat dan alasannya ditampilkan. Bisa dimatikan di pengaturan.
 - **Penjernih**: kurangi noise (4 tingkat), hilangkan kotak-kotak kompresi, ketajaman (4 tingkat), warna natural/cerah, haluskan gradasi (anti belang), stabilkan goyang ringan.
 - **Gerak & suara**: 30/60 fps, "60 halus" (interpolasi gerak), ratakan volume ke −14 LUFS.
 - **Pratinjau sebelum/sesudah** dengan penggeser, di posisi detik mana saja.
+- **Sisa waktu** ditampilkan untuk tiap video, dihitung dari kecepatan yang sebenarnya.
 - **Cek kelayakan TikTok** untuk setiap hasil (resolusi, codec, fps, ukuran file, rasio, durasi).
 - Semua jalan **offline**: ffmpeg dan mesin AI sudah dibundel, tidak perlu instal apa pun lagi.
 

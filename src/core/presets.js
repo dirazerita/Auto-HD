@@ -7,6 +7,7 @@ const DEFAULTS = Object.freeze({
   resolution: 1080,        // sisi pendek: 1080 (Full HD) | 1440 (2K) | 2160 (4K)
   fit: 'blur',             // blur | crop | pad (khusus format dengan rasio tetap)
   upscaler: 'fast',        // fast (Lanczos) | ai-fast | ai-best
+  aiAutoFallback: true,    // pindah ke mode Cepat bila AI terlalu lambat / macet / tidak ada GPU
   denoise: 'light',        // off | light | medium | strong
   deblock: true,           // hilangkan kotak-kotak kompresi
   sharpen: 'medium',       // off | light | medium | strong
@@ -29,9 +30,11 @@ const FORMATS = {
 };
 
 const QUALITY = {
-  high: { crf: 16, preset: 'slow', label: 'Tinggi' },
-  balanced: { crf: 18, preset: 'medium', label: 'Seimbang' },
-  small: { crf: 21, preset: 'fast', label: 'Hemat ukuran' },
+  // TikTok selalu mengompres ulang video, jadi preset x264 yang lebih lambat hampir tidak
+  // terlihat bedanya setelah upload. Kualitas dijaga lewat CRF yang rendah.
+  high: { crf: 16, preset: 'medium', label: 'Tinggi' },
+  balanced: { crf: 18, preset: 'fast', label: 'Seimbang' },
+  small: { crf: 21, preset: 'faster', label: 'Hemat ukuran' },
 };
 
 // Batas bitrate per resolusi (Mbps) agar file tidak terlalu besar untuk diupload.
@@ -50,6 +53,7 @@ function normalizeOptions(opts) {
   o.fps = String(o.fps);
   if (!['keep', 'normalize'].includes(o.audio)) o.audio = 'normalize';
   if (!QUALITY[o.quality]) o.quality = 'high';
+  o.aiAutoFallback = o.aiAutoFallback !== false;
   o.deblock = !!o.deblock;
   o.deband = !!o.deband;
   o.stabilize = !!o.stabilize;

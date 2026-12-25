@@ -36,6 +36,11 @@ function preFilters(info, opts, avail, { forPreview = false, forceFps = null } =
       break;
     default: break;
   }
+  // Anti belang di resolusi asli: hasilnya sama, biayanya ~9x lebih murah daripada di 1080p.
+  if (opts.deband) {
+    if (has(avail, 'deband')) f.push('deband=1thr=0.015:2thr=0.015:3thr=0.015:4thr=0.015:range=16:blur=1');
+    else if (has(avail, 'gradfun')) f.push('gradfun=1.2:16');
+  }
   if (!forPreview) {
     const fpsF = fpsFilter(info, opts, avail, forceFps);
     if (fpsF) f.push(fpsF);
@@ -67,13 +72,9 @@ function fmtRate(r) {
   return known[rounded] || String(rounded);
 }
 
-/** Filter setelah diperbesar: anti-belang, warna, ketajaman, lalu format standar. */
+/** Filter setelah diperbesar: warna, ketajaman, lalu format standar. */
 function postFilters(opts, avail) {
   const f = [];
-  if (opts.deband) {
-    if (has(avail, 'deband')) f.push('deband=1thr=0.015:2thr=0.015:3thr=0.015:4thr=0.015:range=16:blur=1');
-    else if (has(avail, 'gradfun')) f.push('gradfun=1.2:16');
-  }
   if (opts.color === 'natural') f.push('eq=contrast=1.04:saturation=1.08');
   if (opts.color === 'vivid') {
     f.push('eq=contrast=1.08:saturation=1.18:gamma=0.98');
@@ -148,6 +149,9 @@ function audioEncodeArgs(opts) {
   return a;
 }
 
+const os = require('os');
+const THREADS = String(Math.max(1, os.cpus().length || 1));
+
 const commonOut = ['-movflags', '+faststart', '-map_metadata', '-1', '-metadata', 'encoder=Auto HD'];
 
 /** Argumen ffmpeg untuk mode cepat (semua dalam satu proses ffmpeg). */
@@ -159,7 +163,7 @@ function fastArgs({ input, output, info, opts, avail }) {
     W, H, fit: opts.fit, fixedRatio, srcW: info.width, srcH: info.height,
   });
   const fps = outputFps(info, opts);
-  const args = ['-hide_banner', '-y', '-i', input, '-filter_complex', graph, '-map', '[vout]'];
+  const args = ['-hide_banner', '-y', '-i', input, '-filter_complex_threads', THREADS, '-filter_complex', graph, '-map', '[vout]'];
   if (info.hasAudio) args.push('-map', '0:a:0', ...audioEncodeArgs(opts));
   else args.push('-an');
   args.push(...videoEncodeArgs(opts, fps, H, W), ...commonOut, output);
@@ -186,7 +190,7 @@ function aiSegmentArgs({ upDir, output, info, opts, avail, fps, upW, upH }) {
     W, H, fit: opts.fit, fixedRatio, srcW: upW, srcH: upH,
   });
   const args = ['-hide_banner', '-y', '-framerate', fmtRate(fps), '-start_number', '1', '-i', `${upDir}/%08d.png`,
-    '-filter_complex', graph, '-map', '[vout]', '-an',
+    '-filter_complex_threads', THREADS, '-filter_complex', graph, '-map', '[vout]', '-an',
     ...videoEncodeArgs(opts, fps, H, W), '-video_track_timescale', '90000', output];
   return { args, W, H };
 }
@@ -205,8 +209,23 @@ function aiConcatArgs({ listFile, input, output, info, opts }) {
 /** Skala AI yang dipakai: model cepat bisa 2x/3x/4x, model terbaik selalu 4x. */
 function aiScale(info, opts) {
   if (opts.upscaler === 'ai-best') return 4;
+  return aiScaleFor(neededScale(info, opts));
+}
+
+/**
+ * Seberapa besar gambar asli perlu diperbesar. Untuk latar blur / garis hitam, video utama
+ * hanya mengisi sisi yang pas, jadi tidak perlu diperbesar sampai menutup seluruh bingkai.
+ */
+function neededScale(info, opts) {
   const { W, H } = targetSize(info, opts);
-  const need = Math.max(W / (info.width || 1), H / (info.height || 1));
+  const sx = W / (info.width || 1);
+  const sy = H / (info.height || 1);
+  const fixedRatio = !!FORMATS[opts.format].ratio;
+  if (fixedRatio && opts.fit !== 'crop') return Math.min(sx, sy);
+  return Math.max(sx, sy);
+}
+
+function aiScaleFor(need) {
   if (need <= 2) return 2;
   if (need <= 3) return 3;
   return 4;
@@ -222,5 +241,5 @@ function has(avail, name) {
 
 module.exports = {
   targetSize, preFilters, postFilters, buildGraph, outputFps, fmtRate,
-  fastArgs, aiExtractArgs, aiSegmentArgs, aiConcatArgs, aiScale, aiModel, videoEncodeArgs,
+  fastArgs, aiExtractArgs, aiSegmentArgs, aiConcatArgs, aiScale, aiModel, neededScale, videoEncodeArgs,
 };

@@ -95,9 +95,11 @@
         <div class="panel-title">Mesin pembesar</div>
         <div class="engines" data-key="upscaler">
           <button class="engine" data-v="fast"><b>Cepat</b><span>Diperbesar halus (Lanczos) lalu dipertajam. Jalan di semua komputer.</span></button>
-          <button class="engine" data-v="ai-fast"><b>AI Cepat</b><span>AI menambah detail (Real-ESRGAN video). Butuh GPU dengan Vulkan.</span></button>
-          <button class="engine" data-v="ai-best"><b>AI Terbaik</b><span>AI paling detail (Real-ESRGAN x4plus). Sangat lama, butuh GPU.</span></button>
+          <button class="engine" data-v="ai-fast"><b>AI Cepat</b><span>AI menambah detail (Real-ESRGAN video). Butuh GPU. Di GPU bawaan laptop bisa lambat.</span></button>
+          <button class="engine" data-v="ai-best"><b>AI Terbaik</b><span>AI paling detail (Real-ESRGAN x4plus). Hanya cocok untuk kartu grafis kuat (NVIDIA/AMD).</span></button>
         </div>
+        <div class="hint hidden" id="ai-gpu"></div>
+        <label class="toggle" id="ai-fallback-row"><input type="checkbox" data-key="aiAutoFallback" /><span><b>Pindah ke mode Cepat kalau AI terlalu lambat</b><i>Kecepatan AI diukur dulu di 1 frame. Kalau perkiraannya lebih dari 15 menit per video, atau AI macet, video tetap jadi HD dengan mode Cepat.</i></span></label>
         <div class="hint warn hidden" id="ai-missing">Mesin AI tidak ada di versi ini, jadi hanya mode Cepat yang bisa dipakai.</div>
       </div>
 

@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('autohd', {
   info: () => ipcRenderer.invoke('app:info'),
+  checkAi: () => ipcRenderer.invoke('ai:check'),
   getSettings: () => ipcRenderer.invoke('settings:get'),
   setSettings: (s) => ipcRenderer.invoke('settings:set', s),
   addFiles: () => ipcRenderer.invoke('dialog:addFiles'),

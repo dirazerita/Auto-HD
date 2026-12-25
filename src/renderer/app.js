@@ -13,7 +13,7 @@ const state = {
 
 const PRESETS = {
   standar: { upscaler: 'fast', denoise: 'light', deblock: true, sharpen: 'medium', color: 'natural', deband: true, stabilize: false, fps: 'keep', audio: 'normalize', quality: 'high', resolution: 1080, format: 'tiktok' },
-  maksimal: { upscaler: 'ai-best', denoise: 'medium', deblock: true, sharpen: 'light', color: 'natural', deband: true, stabilize: false, fps: 'keep', audio: 'normalize', quality: 'high', resolution: 1080, format: 'tiktok' },
+  maksimal: { upscaler: 'ai-fast', denoise: 'medium', deblock: true, sharpen: 'light', color: 'natural', deband: true, stabilize: false, fps: 'keep', audio: 'normalize', quality: 'high', resolution: 1080, format: 'tiktok' },
   kilat: { upscaler: 'fast', denoise: 'off', deblock: false, sharpen: 'light', color: 'off', deband: false, stabilize: false, fps: 'keep', audio: 'keep', quality: 'balanced', resolution: 1080, format: 'tiktok' },
 };
 
@@ -24,6 +24,12 @@ const fmtTime = (s) => {
   return `${m}:${String(s % 60).padStart(2, '0')}`;
 };
 const baseName = (p) => p.split(/[\\/]/).pop();
+const fmtEta = (sec) => {
+  if (sec == null || !isFinite(sec)) return '';
+  if (sec < 60) return 'sisa < 1 menit';
+  if (sec < 5400) return `sisa ±${Math.round(sec / 60)} menit`;
+  return `sisa ±${(sec / 3600).toFixed(1).replace('.', ',')} jam`;
+};
 
 function toast(msg, ms = 3500) {
   const t = $('#toast');
@@ -46,11 +52,33 @@ function renderSettings() {
   }
   for (const c of $$('input[type=checkbox][data-key]')) c.checked = !!s[c.dataset.key];
   $('#ai-missing').classList.toggle('hidden', !!state.info.aiAvailable);
+  const aiOn = s.upscaler !== 'fast';
+  $('#ai-fallback-row').classList.toggle('hidden', !aiOn);
+  if (aiOn) checkGpu();
+  else $('#ai-gpu').classList.add('hidden');
   $('#field-fit').querySelector('.seg').classList.toggle('disabled', s.format === 'keep');
   $('#outdir-text').textContent = s.outputDir || 'Folder "Auto-HD" di samping video asli';
   $('#outdir-text').title = s.outputDir || '';
   $('#btn-outdir-reset').classList.toggle('hidden', !s.outputDir);
   renderQueueMeta();
+}
+
+let gpuInfo = null;
+async function checkGpu() {
+  const el = $('#ai-gpu');
+  el.classList.remove('hidden');
+  if (gpuInfo) { showGpu(); return; }
+  el.textContent = 'Mengecek GPU...';
+  el.classList.remove('warn');
+  try { gpuInfo = await autohd.checkAi(); } catch (e) { gpuInfo = { ok: false, message: cleanErr(e) }; }
+  showGpu();
+}
+function showGpu() {
+  const el = $('#ai-gpu');
+  if (state.settings.upscaler === 'fast') { el.classList.add('hidden'); return; }
+  const slow = !gpuInfo.ok || gpuInfo.software || (gpuInfo.chosen && gpuInfo.chosen.kind !== 'discrete');
+  el.textContent = gpuInfo.message + (slow ? ' Mode Cepat jauh lebih cepat di komputer ini.' : '');
+  el.classList.toggle('warn', slow);
 }
 
 async function setSetting(patch) {
@@ -196,6 +224,26 @@ function renderItem(item, isNew) {
   chip.className = `chip ${item.status}`;
   chip.textContent = chipText;
   sl.appendChild(chip);
+  if (item.status === 'running' && item.notice) {
+    const n = document.createElement('span');
+    n.className = 'notice';
+    n.textContent = `${item.notice}. Dipakai mode Cepat.`;
+    sl.appendChild(n);
+  }
+  if (item.status === 'done' && item.fallbackReason) {
+    const n = document.createElement('span');
+    n.className = 'notice';
+    n.textContent = `Mode Cepat dipakai: ${item.fallbackReason}.`;
+    sl.appendChild(n);
+  } else if (item.status === 'done' && item.engineUsed && item.engineUsed !== 'fast') {
+    const n = document.createElement('span');
+    n.textContent = `AI${item.gpu ? ` (${item.gpu})` : ''} · ${fmtTime(item.seconds)}`;
+    sl.appendChild(n);
+  } else if (item.status === 'done' && item.seconds) {
+    const n = document.createElement('span');
+    n.textContent = `Selesai dalam ${fmtTime(item.seconds)}`;
+    sl.appendChild(n);
+  }
   if (item.status === 'done' && item.check) {
     const c = document.createElement('span');
     c.className = 'checks';
@@ -208,7 +256,8 @@ function renderItem(item, isNew) {
     sl.appendChild(c);
   } else if (item.text) {
     const t = document.createElement('span');
-    t.textContent = item.text;
+    const eta = item.status === 'running' ? fmtEta(item.eta) : '';
+    t.textContent = eta ? `${item.text} · ${eta}` : item.text;
     sl.appendChild(t);
   }
 
@@ -283,8 +332,12 @@ autohd.onJob((d) => {
   item.status = d.status;
   item.percent = d.percent || 0;
   item.text = d.text || '';
+  item.eta = d.eta;
+  if (d.notice) item.notice = d.notice;
+  if (d.status === 'queued') { item.notice = null; item.fallbackReason = null; item.engineUsed = null; }
   if (d.output) item.output = d.output;
   if (d.check) item.check = d.check;
+  if (d.status === 'done') { item.engineUsed = d.engineUsed; item.fallbackReason = d.fallbackReason; item.gpu = d.gpu; item.seconds = d.seconds; item.notice = null; }
   renderItem(item);
   renderQueueMeta();
 });
